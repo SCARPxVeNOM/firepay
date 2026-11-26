@@ -11,10 +11,13 @@ export interface ReceiptRead {
 
 export interface ReceiptCheck {
   read: ReceiptRead;
-  match: boolean;
-  differenceRupees: number;
   engine: Engine;
   ms: number;
+}
+
+/** Compared against the current voucher amount, so editing the amount re-checks without another AI call. */
+export function receiptMatches(read: ReceiptRead, voucherRupees: number): boolean {
+  return read.legible !== false && Math.abs(voucherRupees - read.total) <= 1;
 }
 
 const schema = Schema.object({
@@ -61,9 +64,7 @@ export async function checkReceipt(file: Blob, voucherRupees: number): Promise<R
     `Read this bill. The buyer is about to pay ₹${voucherRupees}.`,
     { type: "inlineData", inlineData: { data: jpeg, mimeType: "image/jpeg" } },
   ], getBackup);
-  const total = Number(data.total) || 0;
-  const differenceRupees = Math.round((voucherRupees - total) * 100) / 100;
-  return { read: { ...data, total }, match: data.legible !== false && Math.abs(differenceRupees) <= 1, differenceRupees, engine, ms };
+  return { read: { ...data, total: Number(data.total) || 0 }, engine, ms };
 }
 
 /** On-device models accept only JPEG/PNG; normalise and downscale every photo to a JPEG. */

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Camera, Check, Copy, Mic, MicOff, ScanLine, ShieldAlert, ShieldCheck } from "lucide-react";
 import { parseBill, type ParsedBill } from "../lib/ai/parse";
 import { assessRisk, type RiskReport } from "../lib/ai/risk";
-import { checkReceipt, type ReceiptCheck } from "../lib/ai/receipt";
+import { checkReceipt, receiptMatches, type ReceiptCheck } from "../lib/ai/receipt";
 import type { Engine } from "../lib/ai/hybrid";
 import { allLedger, deviceId, knownMerchants, nextSeq, putLedger, rememberMerchant, type KnownMerchant } from "../lib/db";
 import { signingKey } from "../lib/account";
@@ -43,6 +43,7 @@ export function Pay() {
   const [listening, setListening] = useState(false);
   const [voiceMsg, setVoiceMsg] = useState<string | null>(null);
   const stopVoice = useRef<() => void>(() => {});
+  const receiptMatch = !!receipt && !!draft && receiptMatches(receipt.read, draft.bill.amount);
 
   useEffect(() => {
     knownMerchants().then(setMerchants);
@@ -118,7 +119,9 @@ export function Pay() {
       status: "pending",
       createdAt: payload.ts,
       risk,
-      ...(receipt ? { receiptCheck: { total: receipt.read.total, match: receipt.match, source: receipt.engine } } : {}),
+      ...(receipt
+        ? { receiptCheck: { total: receipt.read.total, match: receiptMatches(receipt.read, draft.bill.amount), source: receipt.engine } }
+        : {}),
     });
     if (payload.payee.name) await rememberMerchant({ name: payload.payee.name, upi: payload.payee.upi, uid: payload.payee.uid });
     setIssued(signed);
@@ -381,8 +384,8 @@ export function Pay() {
             {receipt && (
               <div className="mt-3 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-bold" style={{ color: receipt.match ? "var(--color-ok)" : "var(--color-stamp)" }}>
-                    {receipt.match
+                  <span className="font-bold" style={{ color: receiptMatch ? "var(--color-ok)" : "var(--color-stamp)" }}>
+                    {receiptMatch
                       ? `Bill total ₹${receipt.read.total} matches`
                       : `Bill says ₹${receipt.read.total}, voucher is ₹${draft.bill.amount}`}
                   </span>
@@ -391,7 +394,7 @@ export function Pay() {
                 {receipt.read.lineItems.length > 0 && (
                   <p className="text-[15px] text-muted">{receipt.read.lineItems.map((l) => `${l.qty} ${l.name} ₹${l.amount}`).join(", ")}</p>
                 )}
-                {!receipt.match && (
+                {!receiptMatch && (
                   <button className="text-[15px] font-bold text-ink underline" onClick={() => edit({ amount: receipt.read.total })}>
                     Use ₹{receipt.read.total}
                   </button>
