@@ -1,0 +1,166 @@
+@import "@fontsource-variable/anek-latin/wdth.css";
+@import "@fontsource/mukta/400.css";
+@import "@fontsource/mukta/500.css";
+@import "@fontsource/mukta/700.css";
+@import "tailwindcss";
+
+/*
+  FirePay visual language: a kirana shop's carbon-copy bill book.
+  Buyer's copy = yellow slip, merchant's copy = pink duplicate, ballpoint-blue ink,
+  red rubber stamp for verification and danger.
+*/
+@theme {
+  --color-ground: #e9ece6;
+  --color-ink: #1c3478;
+  --color-ink-soft: #3d5293;
+  --color-text: #1d2129;
+  --color-muted: #5a6170;
+  --color-rule: #c9cec4;
+  --color-chit: #f6e7a2;
+  --color-chit-edge: #e2cf78;
+  --color-dupe: #f3d3d9;
+  --color-dupe-edge: #dfb0ba;
+  --color-stamp: #c2362b;
+  --color-device: #12795a;
+  --color-cloud: #6b46c1;
+  --color-rules: #6b7280;
+  --color-ok: #12795a;
+  --color-warn: #b8650b;
+
+  --font-display: "Anek Latin Variable", "Mukta", system-ui, sans-serif;
+  --font-body: "Mukta", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  background: var(--color-ground);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-stretch: 75%;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 0.95;
+}
+
+.amount {
+  font-family: var(--font-display);
+  font-stretch: 62.5%;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+}
+
+/* The slip: ruled paper with a perforated tear-off edge at the bottom. */
+.slip {
+  background-color: var(--color-chit);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 31px,
+    color-mix(in srgb, var(--color-chit-edge) 70%, transparent) 31px 32px
+  );
+  border-left: 3px double color-mix(in srgb, var(--color-stamp) 55%, transparent);
+  -webkit-mask: radial-gradient(circle 5px at 50% 100%, transparent 98%, #000) 0 0 / 16px 100% repeat-x;
+  mask: radial-gradient(circle 5px at 50% 100%, transparent 98%, #000) 0 0 / 16px 100% repeat-x;
+  padding-bottom: 18px;
+}
+.slip.dupe {
+  background-color: var(--color-dupe);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 31px,
+    color-mix(in srgb, var(--color-dupe-edge) 70%, transparent) 31px 32px
+  );
+}
+
+.stamp {
+  font-family: var(--font-display);
+  font-stretch: 75%;
+  font-weight: 800;
+  border: 3px double currentColor;
+  border-radius: 6px;
+  padding: 2px 10px 0;
+  transform: rotate(-7deg);
+  mix-blend-mode: multiply;
+  opacity: 0.88;
+}
+.stamp-land {
+  animation: stamp-land 380ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes stamp-land {
+  from {
+    transform: rotate(-7deg) scale(1.9);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-7deg) scale(1);
+    opacity: 0.88;
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border-radius: 10px;
+  font-weight: 700;
+  background: var(--color-ink);
+  color: white;
+  transition: background 120ms;
+}
+.btn:hover {
+  background: var(--color-ink-soft);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-quiet {
+  background: transparent;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+}
+.btn-quiet:hover {
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+.btn-danger {
+  background: var(--color-stamp);
+}
+
+.field {
+  width: 100%;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-rule);
+  background: white;
+  padding: 0.7rem 0.9rem;
+  font-size: 1.05rem;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp-land {
+    animation: none;
+  }
+}

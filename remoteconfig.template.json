@@ -1,0 +1,10 @@
+{
+  "parameters": {
+    "offline_voucher_max_inr": { "defaultValue": { "value": "2000" }, "description": "Largest single offline voucher", "valueType": "NUMBER" },
+    "offline_daily_cap_inr": { "defaultValue": { "value": "5000" }, "description": "Offline spend allowed per 24h before settling", "valueType": "NUMBER" },
+    "risk_amount_multiplier": { "defaultValue": { "value": "3" }, "description": "Flag payments this many times the buyer's median", "valueType": "NUMBER" },
+    "cloud_parse_model": { "defaultValue": { "value": "gemini-3.5-flash-lite" }, "description": "Cloud fallback for Hinglish billing", "valueType": "STRING" },
+    "cloud_vision_model": { "defaultValue": { "value": "gemini-3.8-flash" }, "description": "Cloud-first model for handwritten bills", "valueType": "STRING" },
+    "cloud_reconcile_model": { "defaultValue": { "value": "gemini-3.8-flash" }, "description": "Cloud-only reconciliation auditor", "valueType": "STRING" }
+  }
+}

@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    // Public half of each device signing key, so merchants can confirm who signed a voucher.
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'upi', 'key', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.upi is string && request.resource.data.upi.size() <= 80
+        && request.resource.data.key is string && request.resource.data.key.size() < 200
+        // a registered key can't be swapped for another one
+        && (resource == null || resource.data.key == request.resource.data.key);
+    }
+
+    // One doc per (voucher, uploader, device). Buyer copies and merchant claims are cross-checked.
+    match /claims/{claimId} {
+      function validClaim(d) {
+        return d.uploaderUid == request.auth.uid
+          && claimId == d.voucherId + '_' + d.uploaderUid + '_' + d.deviceId
+          && d.amt is int && d.amt > 0
+          && d.code is string && d.code.size() < 4000
+          && ((d.role == 'payer' && d.payerUid == request.auth.uid)
+              || (d.role == 'payee' && d.merchantUid == request.auth.uid));
+      }
+      allow create: if signedIn() && validClaim(request.resource.data);
+      allow update: if signedIn() && resource.data.uploaderUid == request.auth.uid
+        && validClaim(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['merchantUid', 'syncedAt']);
+      allow read: if signedIn()
+        && (resource.data.payerUid == request.auth.uid || resource.data.merchantUid == request.auth.uid);
+    }
+
+    match /settlements/{id} {
+      function party(d) { return d.payerUid == request.auth.uid || d.merchantUid == request.auth.uid; }
+      allow read: if signedIn() && party(resource.data);
+      allow create: if signedIn() && party(request.resource.data) && request.resource.data.amount is int;
+      allow update: if signedIn() && party(resource.data)
+        && request.resource.data.payerUid == resource.data.payerUid
+        && request.resource.data.merchantUid == resource.data.merchantUid;
+    }
+  }
+}

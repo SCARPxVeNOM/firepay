@@ -1,0 +1,16 @@
+node_modules
+dist
+dev-dist
+.env.local
+.env.*.local
+*.log
+.DS_Store
+.firebase/
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/app/google-services.json
+*.keystore
