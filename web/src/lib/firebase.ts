@@ -16,9 +16,9 @@ export const firebaseApp = initializeApp({
   appId: env.VITE_FIREBASE_APP_ID,
 });
 
-// App Check is enforced for Firebase AI Logic. Local dev uses the debug provider;
-// deployed builds use reCAPTCHA Enterprise (or a registered debug token for judging).
-const debugToken = env.VITE_APPCHECK_DEBUG_TOKEN;
+// App Check is enforced for Firebase AI Logic. Local dev uses the debug provider
+// (token in .env.development.local, never bundled); deployed builds use reCAPTCHA Enterprise.
+const debugToken = env.DEV ? env.VITE_APPCHECK_DEBUG_TOKEN : undefined;
 if (debugToken || location.hostname === "localhost") {
   (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string | boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN =
     debugToken || true;
