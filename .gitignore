@@ -14,3 +14,9 @@ android/local.properties
 android/.idea/
 android/app/google-services.json
 *.keystore
+
+# Local agent tooling and build caches
+.agents/
+.claude/
+skills-lock.json
+*.tsbuildinfo
