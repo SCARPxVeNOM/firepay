@@ -48,7 +48,8 @@ export function Collect() {
       );
 
       const existing = await getLedger(p.id);
-      if (existing) checks.push({ ok: false, text: "Already accepted on this device", blocking: true });
+      if (existing?.direction === "sent") checks.push({ ok: false, text: "You signed this voucher yourself", blocking: true });
+      else if (existing) checks.push({ ok: false, text: "Already accepted on this device", blocking: true });
 
       const ageH = (Date.now() - p.ts) / 3600_000;
       if (ageH > 72) checks.push({ ok: false, text: `Signed ${Math.round(ageH / 24)} days ago` });

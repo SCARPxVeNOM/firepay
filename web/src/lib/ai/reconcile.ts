@@ -46,6 +46,10 @@ const getModel = () =>
     cloudModel: rc.str("cloud_reconcile_model"),
   }));
 
+let backup: ReturnType<typeof hybridModel> | null = null;
+const getBackup = () =>
+  (backup ??= hybridModel({ mode: InferenceMode.ONLY_IN_CLOUD, system: SYSTEM, schema, cloudModel: rc.str("cloud_fallback_model") }));
+
 export async function explainAudit(audit: Audit): Promise<{ insight: ReconcileInsight; engine: Engine; ms: number }> {
   const brief = {
     merchant: audit.merchantName,
@@ -62,6 +66,6 @@ export async function explainAudit(audit: Audit): Promise<{ insight: ReconcileIn
       flags: r.flags,
     })),
   };
-  const { data, engine, ms } = await runStructured<ReconcileInsight>("reconcile", getModel(), JSON.stringify(brief));
+  const { data, engine, ms } = await runStructured<ReconcileInsight>("reconcile", getModel(), JSON.stringify(brief), getBackup);
   return { insight: data, engine, ms };
 }

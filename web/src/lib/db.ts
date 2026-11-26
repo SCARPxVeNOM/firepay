@@ -14,6 +14,8 @@ export interface LedgerEntry {
   status: LedgerStatus;
   createdAt: number;
   syncedAt?: number;
+  /** Buyer side: the merchant account that claimed this voucher, once known. */
+  merchantUid?: string;
   risk?: RiskReport;
   receiptCheck?: { total: number; match: boolean; source: string };
 }

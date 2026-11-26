@@ -45,12 +45,22 @@ const getModel = () =>
     image: true,
   }));
 
+let backup: ReturnType<typeof hybridModel> | null = null;
+const getBackup = () =>
+  (backup ??= hybridModel({
+    mode: InferenceMode.ONLY_IN_CLOUD,
+    system: SYSTEM,
+    schema,
+    cloudModel: rc.str("cloud_fallback_model"),
+    image: true,
+  }));
+
 export async function checkReceipt(file: Blob, voucherRupees: number): Promise<ReceiptCheck> {
   const jpeg = await toJpeg(file);
   const { data, engine, ms } = await runStructured<ReceiptRead>("receipt", getModel(), [
     `Read this bill. The buyer is about to pay ₹${voucherRupees}.`,
     { type: "inlineData", inlineData: { data: jpeg, mimeType: "image/jpeg" } },
-  ]);
+  ], getBackup);
   const total = Number(data.total) || 0;
   const differenceRupees = Math.round((voucherRupees - total) * 100) / 100;
   return { read: { ...data, total }, match: data.legible !== false && Math.abs(differenceRupees) <= 1, differenceRupees, engine, ms };

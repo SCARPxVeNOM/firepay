@@ -4,6 +4,7 @@ import { putLedger } from "../lib/db";
 import { recordSettlement, watchMyClaims, watchSettlements } from "../lib/sync";
 import type { ClaimDoc, SettlementDoc } from "../lib/reconcile";
 import { randomId } from "../lib/crypto";
+import { publicProfile } from "../lib/account";
 import { rupees } from "../lib/voucher";
 import { buildUpiLink } from "../lib/upi";
 import { QRCode } from "../components/QRCode";
@@ -29,6 +30,15 @@ export function Settle() {
   const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => watchMyClaims(me.uid, setClaims), [me.uid]);
+
+  // A voucher made from a spoken shop name has no UPI ID; learn it from the shop's profile once it claims.
+  const [shopUpi, setShopUpi] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const uids = [...new Set(claims.filter((c) => c.role === "payee" && c.merchantUid).map((c) => c.merchantUid!))];
+    Promise.all(uids.map(async (uid) => [uid, (await publicProfile(uid))?.upi ?? ""] as const))
+      .then((pairs) => setShopUpi(Object.fromEntries(pairs.filter(([, u]) => u))))
+      .catch(() => {});
+  }, [claims]);
   useEffect(() => watchSettlements("payerUid", me.uid, setSettlements), [me.uid]);
 
   // When a merchant confirms a UPI payment, mark those vouchers settled on this device.
@@ -44,7 +54,8 @@ export function Settle() {
     for (const e of ledger) {
       if (e.direction !== "sent" || e.status === "settled" || paid.has(e.id)) continue;
       const claim = merchantByVoucher.get(e.id);
-      const upi = e.payload.payee.upi ?? (claim?.payeeUpi || undefined);
+      const upi =
+        e.payload.payee.upi ?? (claim?.payeeUpi || (claim?.merchantUid ? shopUpi[claim.merchantUid] : undefined) || undefined);
       const key = claim?.merchantUid ?? upi ?? e.payload.payee.name.toLowerCase();
       const g = groups.get(key) ?? {
         key,
@@ -63,7 +74,7 @@ export function Settle() {
       groups.set(key, g);
     }
     return [...groups.values()].sort((a, b) => b.amount - a.amount);
-  }, [ledger, claims, settlements]);
+  }, [ledger, claims, settlements, shopUpi]);
 
   async function markPaid(o: Owed) {
     if (o.merchantUid) {

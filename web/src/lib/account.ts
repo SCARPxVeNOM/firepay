@@ -54,13 +54,24 @@ export async function signingKey(): Promise<CryptoKey> {
   return keys.privateKey;
 }
 
-const keyCache = new Map<string, string | null>();
+export interface PublicProfile {
+  name: string;
+  upi: string;
+  key: string;
+}
 
-/** Registered public key for a payer, or null if they have none. Cached per session. */
-export async function registeredKey(uid: string): Promise<string | null> {
-  if (keyCache.has(uid)) return keyCache.get(uid)!;
+const profileCache = new Map<string, PublicProfile | null>();
+
+/** Another user's public profile (name, UPI ID, registered key). Cached per session. */
+export async function publicProfile(uid: string): Promise<PublicProfile | null> {
+  if (profileCache.has(uid)) return profileCache.get(uid)!;
   const snap = await getDoc(doc(firestore, "users", uid));
-  const key = snap.exists() ? (snap.data().key as string) : null;
-  keyCache.set(uid, key);
-  return key;
+  const p = snap.exists() ? (snap.data() as PublicProfile) : null;
+  profileCache.set(uid, p);
+  return p;
+}
+
+/** Registered public key for a payer, or null if they have none. */
+export async function registeredKey(uid: string): Promise<string | null> {
+  return (await publicProfile(uid))?.key ?? null;
 }

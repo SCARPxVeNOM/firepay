@@ -1,4 +1,10 @@
-import { getGenerativeModel, InferenceMode, type GenerativeModel, type HybridParams } from "firebase/ai";
+import {
+  getGenerativeModel,
+  InferenceMode,
+  type GenerateContentResult,
+  type GenerativeModel,
+  type HybridParams,
+} from "firebase/ai";
 import { ai } from "../firebase";
 
 /** Where a piece of work actually ran. "rules" = deterministic local code, no model. */
@@ -88,22 +94,36 @@ export function hybridModel(opts: {
 
 export { InferenceMode };
 
+/** How long the configured cloud model gets before the lighter fallback model takes over. */
+const PRIMARY_TIMEOUT_MS = 25_000;
+
 /**
  * Run a structured-output request, timing it and recording which engine served it.
- * The SDK reports `inferenceSource` on every hybrid response.
+ * The SDK reports `inferenceSource` on every hybrid response. With `fallback`, a failed or
+ * slow primary call (e.g. "model is experiencing high demand") is retried once on that model.
  */
 export async function runStructured<T>(
   task: Task,
   model: GenerativeModel,
   request: Parameters<GenerativeModel["generateContent"]>[0],
+  fallback?: () => GenerativeModel,
 ): Promise<{ data: T; engine: Engine; ms: number }> {
   const t0 = performance.now();
   try {
-    const res = await model.generateContent(request);
+    let res: GenerateContentResult;
+    let detail: string | undefined;
+    try {
+      res = await model.generateContent(request, fallback ? { timeout: PRIMARY_TIMEOUT_MS } : undefined);
+    } catch (e) {
+      if (!fallback || !navigator.onLine) throw e;
+      const backup = fallback();
+      res = await backup.generateContent(request);
+      detail = `${backup.model.replace(/^.*\//, "")} after ${model.model.replace(/^.*\//, "")} failed: ${String(e).slice(0, 80)}`;
+    }
     const ms = Math.round(performance.now() - t0);
     const engine: Engine = res.response.inferenceSource === "on_device" ? "on_device" : "in_cloud";
     const data = JSON.parse(stripFences(res.response.text())) as T;
-    recordEvent({ task, engine, ms, ok: true });
+    recordEvent({ task, engine, ms, ok: true, detail });
     return { data, engine, ms };
   } catch (e) {
     recordEvent({ task, engine: "in_cloud", ms: Math.round(performance.now() - t0), ok: false, detail: String(e) });

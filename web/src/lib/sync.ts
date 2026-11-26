@@ -25,7 +25,7 @@ function claimFor(e: LedgerEntry, me: Profile, dev: string): ClaimDoc {
     deviceId: dev,
     payerUid: p.payer.uid,
     merchantUid: e.direction === "received" ? me.uid : (p.payee.uid ?? null),
-    payeeUpi: (p.payee.upi ?? "").toLowerCase(),
+    payeeUpi: (e.direction === "received" ? me.upi : (p.payee.upi ?? "")).toLowerCase(),
     code: e.code,
     hash: e.hash,
     amt: p.amt,
@@ -44,13 +44,15 @@ export async function syncLedger(me: Profile): Promise<number> {
   syncing = true;
   try {
     const dev = await deviceId();
-    const pending = (await allLedger()).filter((e) => e.status === "pending");
+    const ledger = await allLedger();
+    const pending = ledger.filter((e) => e.status === "pending");
     for (const e of pending) {
       const c = claimFor(e, me, dev);
       await setDoc(doc(firestore, "claims", claimId(c.voucherId, me.uid, dev)), { ...c, syncedAt: serverTimestamp() });
       await putLedger({ ...e, status: "synced", syncedAt: Date.now() });
     }
-    if (pending.some((e) => e.direction === "sent")) await linkBuyerCopies(me, dev);
+    // The shop may claim a voucher after the buyer synced it, so keep linking until every sent voucher has its merchant.
+    if (ledger.some((e) => e.direction === "sent" && !e.merchantUid)) await linkBuyerCopies(me, dev);
     return pending.length;
   } finally {
     syncing = false;
@@ -75,6 +77,10 @@ async function linkBuyerCopies(me: Profile, dev: string) {
         merchantUid: merchantOf.get(c.voucherId),
       });
     }
+  }
+  for (const e of await allLedger()) {
+    const m = merchantOf.get(e.id);
+    if (e.direction === "sent" && !e.merchantUid && m) await putLedger({ ...e, merchantUid: m });
   }
 }
 

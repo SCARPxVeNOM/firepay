@@ -47,6 +47,7 @@ remoteConfig.defaultConfig = {
   cloud_parse_model: "gemini-3.5-flash-lite",
   cloud_vision_model: "gemini-3.8-flash",
   cloud_reconcile_model: "gemini-3.8-flash",
+  cloud_fallback_model: "gemini-3.5-flash-lite",
 };
 
 export const configReady = navigator.onLine
