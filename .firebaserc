@@ -1,1 +1,5 @@
-{ "projects": { "default": "firepay-hybrid-2026" } }
+{
+  "projects": {
+    "default": "firepay-hybrid-2026"
+  }
+}
