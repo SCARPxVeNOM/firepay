@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Bill photos taken for the receipt check; deleted after reading. -->
+    <cache-path name="bills" path="bills/" />
+</paths>
